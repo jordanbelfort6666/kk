@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Калории">
+<link rel="apple-touch-icon" href="icon.png">
 <title>Калории</title>
 <style>
 :root{--rd:#e5484d;--bg:#f1f6f6;--card:#fff;--tx:#14262b;--mu:#6b7c80;--ac:#2a9d8f;--dk:#1f4e5f;--ln:#dbe5e5;--ok:#1b7f3b;--wk:#fff3d6;--in:#f4f8f8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -57,6 +58,9 @@ let FIRST=null;try{FIRST=localStorage.getItem('kc_first');if(!FIRST){FIRST=iso(n
 let PERS='неизвестно';
 try{if(navigator.storage&&navigator.storage.persisted){navigator.storage.persisted().then(p=>{if(p){PERS='да'}else if(navigator.storage.persist){navigator.storage.persist().then(q=>{PERS=q?'да':'нет'}).catch(()=>{PERS='нет'})}else PERS='нет'}).catch(()=>{})}else PERS='недоступно'}catch(e){PERS='недоступно'}
 let cur=iso(new Date()),tab='day';
+let TODAY=iso(new Date());
+function chkDay(){const n=iso(new Date());if(n!==TODAY){TODAY=n;cur=n;tab='day';render()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkDay()});window.addEventListener('pageshow',chkDay);window.addEventListener('focus',chkDay);
 function T(k){const D=S.d[k]||{m:[]},a={k:0,p:0,f:0,c:0};(D.m||[]).forEach(m=>{a.k+=m.k;a.p+=m.p;a.f+=m.f;a.c+=m.c});a.n=(D.m||[]).length;a.w=D.w||null;return a}
 const avg=(a,f)=>{const x=a.map(f).filter(n=>n>0);return x.length?x.reduce((s,n)=>s+n,0)/x.length:0};
 function shift(k,n){const d=pd(k);d.setDate(d.getDate()+n);return iso(d)}
