@@ -6,9 +6,9 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>Калории</title>
 <style>
-:root{--rd:#e5484d;--bg:#f1f6f6;--card:#fff;--tx:#14262b;--mu:#6b7c80;--ac:#2a9d8f;--dk:#1f4e5f;--ln:#dbe5e5;--ok:#1b7f3b;--wk:#fff3d6;--in:#f4f8f8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--rd:#ff6b6b;--bg:#0e1a1d;--card:#16262a;--tx:#e8f1f1;--mu:#8fa3a6;--ln:#26393d;--wk:#2c2a1a;--in:#0e1a1d;--ok:#5fd08a;color-scheme:dark}}
-:root[data-theme="dark"]{--rd:#ff6b6b;--bg:#0e1a1d;--card:#16262a;--tx:#e8f1f1;--mu:#8fa3a6;--ln:#26393d;--wk:#2c2a1a;--in:#0e1a1d;--ok:#5fd08a;color-scheme:dark}
+:root{--am:#e9a23b;--rd:#e5484d;--bg:#f1f6f6;--card:#fff;--tx:#14262b;--mu:#6b7c80;--ac:#2a9d8f;--dk:#1f4e5f;--ln:#dbe5e5;--ok:#1b7f3b;--wk:#fff3d6;--in:#f4f8f8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--am:#f4b860;--rd:#ff6b6b;--bg:#0e1a1d;--card:#16262a;--tx:#e8f1f1;--mu:#8fa3a6;--ln:#26393d;--wk:#2c2a1a;--in:#0e1a1d;--ok:#5fd08a;color-scheme:dark}}
+:root[data-theme="dark"]{--am:#f4b860;--rd:#ff6b6b;--bg:#0e1a1d;--card:#16262a;--tx:#e8f1f1;--mu:#8fa3a6;--ln:#26393d;--wk:#2c2a1a;--in:#0e1a1d;--ok:#5fd08a;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:14px 14px 96px}
@@ -73,8 +73,8 @@ function day(){const d=pd(cur),t=T(cur),g=S.g,D=S.d[cur]||{m:[]};quick();
  `${sumCard(t)}
  ${qc()}<div class="card"><b>Добавить еду</b><input id="n" placeholder="Название (по желанию)" style="margin-top:8px">
  <div class="f"><div><label>Ккал</label><input id="k" inputmode="decimal"></div><div><label>Белок</label><input id="p" inputmode="decimal"></div><div><label>Жиры</label><input id="f" inputmode="decimal"></div><div><label>Углев.</label><input id="c" inputmode="decimal"></div></div>
- <button style="width:100%" onclick="add()">Добавить</button><p class="hint">Если ккал не указать, посчитаю по БЖУ.</p>
- ${D.m.map((m,i)=>`<div class="meal"><div>${m.n||'Приём пищи'}<span>${r(m.k)} ккал · Б ${r(m.p)} · Ж ${r(m.f)} · У ${r(m.c)}</span></div><div style="display:flex;align-items:center"><button class="x" onclick="cpm(${i})">⧉</button><button class="x" onclick="sf(${i})">${isF(m)?'★':'☆'}</button><button class="x" onclick="del(${i})">✕</button></div></div>`).join('')}</div>
+ <button style="width:100%" onclick="add()">Добавить</button><button class="g" style="width:100%;margin-top:8px" onclick="pst()">Вставить ответ Claude</button><p class="hint">Если ккал не указать, посчитаю по БЖУ.</p>
+ ${D.m.map((m,i)=>`<div class="meal"><div style="flex:1;cursor:pointer" onclick="ed(${i})">${m.n||'Приём пищи'} <span style="display:inline;color:var(--ac)">✎</span><span>${r(m.k)} ккал · Б ${r(m.p)} · Ж ${r(m.f)} · У ${r(m.c)}</span></div><div style="display:flex;align-items:center"><button class="x" onclick="cpm(${i})">⧉</button><button class="x" onclick="sf(${i})">${isF(m)?'★':'☆'}</button><button class="x" onclick="del(${i})">✕</button></div></div>`).join('')}</div>
  <div class="card"><b>Вес сегодня, кг</b><input inputmode="decimal" value="${t.w||''}" onchange="setW(this.value)" style="margin-top:8px">
  <button class="g" style="width:100%;margin-top:10px" onclick="cp()">Скопировать для Excel</button><p class="hint">Вставляется столбиком: ккал, белок, жиры, углеводы, вес.</p></div>`}
 const key=m=>[m.n,m.k,m.p,m.f,m.c].join('|'),isF=m=>(S.fav||[]).some(x=>key(x)==key(m)),cl=m=>({n:m.n,k:m.k,p:m.p,f:m.f,c:m.c});
@@ -94,7 +94,8 @@ function rep(){const src=(S.d[shift(cur,-1)]||{m:[]}).m;src.forEach(m=>put(cur,m
 function cpm(i){put(iso(new Date()),S.d[cur].m[i]);save();render();toast('Скопировано в сегодня')}
 function rows(sep){const ks=Object.keys(S.d).sort().filter(k=>T(k).n||S.d[k].w),h=['Дата','Ккал','Белок','Жиры','Углеводы','Вес'];return [h].concat(ks.map(k=>{const t=T(k);return [k.split('-').reverse().join('.'),t.n?r(t.k):'',t.n?r(t.p):'',t.n?r(t.f):'',t.n?r(t.c):'',t.w?String(t.w).replace('.',sep==';'?',':'.'):'']})).map(a=>a.join(sep)).join('\n')}
 function csv(){const fb=()=>copy(rows('\t'),'Таблица скопирована. Вставь в Excel.');try{const f=new File(['\ufeff'+rows(';')],'kalorii.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Калории'}).catch(e=>{if(!e||e.name!=='AbortError')fb()});return}}catch(e){}fb()}
-function bn(){if(OK===false)return '<div class="card warn">⚠ Данные не сохраняются в этом браузере. Сделай копию (Настройки → Скопировать копию) и открой приложение с иконки на экране «Домой» или со своего адреса.</div>';return tab==='day'?`<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px"><button class="g" style="padding:6px 14px" onclick="toast('Серия: '+streak()+' дн. · лучшая: '+best()+' дн.')">🔥 ${streak()}</button><span class="hint" style="color:var(--ok)">● сохраняется в памяти телефона</span></div>`:''}
+function bn(){return bn0()+(tab==='day'?bkb():'')}
+function bn0(){if(OK===false)return '<div class="card warn">⚠ Данные не сохраняются в этом браузере. Сделай копию (Настройки → Скопировать копию) и открой приложение с иконки на экране «Домой» или со своего адреса.</div>';return tab==='day'?`<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px"><button class="g" style="padding:6px 14px" onclick="toast('Серия: '+streak()+' дн. · лучшая: '+best()+' дн.')">🔥 ${streak()}</button><span class="hint" style="color:var(--ok)">● сохраняется в памяти телефона</span></div>`:''}
 function streak(){let n=0,d=iso(new Date());if(!T(d).n)d=shift(d,-1);while(T(d).n){n++;d=shift(d,-1)}return n}
 function best(){const ks=Object.keys(S.d).filter(k=>T(k).n).sort();let b=0,c=0,pv=null;ks.forEach(k=>{c=(pv&&shift(pv,1)===k)?c+1:1;if(c>b)b=c;pv=k});return b}
 function askP(){if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(p=>{PERS=p?'да':'нет';toast(p?'Постоянное хранение включено':'Браузер не разрешил');render()}).catch(()=>toast('Не удалось запросить'))}else{PERS='недоступно';toast('Браузер не поддерживает');render()}}
@@ -103,6 +104,35 @@ function hc(){const sa=navigator.standalone===true||(typeof matchMedia==='functi
  return `<div class="card"><b>Хранение данных</b>${row('Сохранение',OK===false?'не работает':'работает',OK===false?'red':'')}${row('Постоянное хранение',PERS)}${row('Запущено',sa?'с иконки «Домой»':'в браузере')}${row('Первый запуск',FIRST?FIRST.split('-').reverse().join('.'):'–')}${row('Дней с записями',Object.keys(S.d).length)}${row('Последнее сохранение',LS?p2(LS.getHours())+':'+p2(LS.getMinutes()):'в этом запуске ещё не было')}
  <p class="hint">Если «Первый запуск» каждый раз показывает сегодняшнюю дату, значит браузер стирает данные между запусками.</p>
  <button class="g" style="width:100%;margin-bottom:8px" onclick="chk()">Проверить сохранение</button><button class="g" style="width:100%" onclick="askP()">Запросить постоянное хранение</button></div>`}
+function ptxt(line){const nf=x=>parseFloat(String(x).replace(',','.')),k=line.match(/(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal|кал(?![а-яё]))/i);if(!k)return null;
+ const g=re=>{const m=line.match(re);return m?nf(m[1]):0},V='\\.?\\s*[:=]?\\s*~?(\\d+(?:[.,]\\d+)?)';
+ const p=g(new RegExp('(?:бело?к[а-яё]*|protein|(?:^|[\\s,;(])б)'+V,'i')),f=g(new RegExp('(?:жир[а-яё]*|fat|(?:^|[\\s,;(])ж)'+V,'i')),c=g(new RegExp('(?:углев[а-яё]*|carb[a-z]*|(?:^|[\\s,;(])у)'+V,'i'));
+ const n=line.slice(0,k.index).replace(/^[\s\-*•\d.)]+/,'').replace(/[:—–\-~,(\s]+$/,'');return {n,k:nf(k[1]),p,f,c}}
+function parseTxt(t){let map=null;const out=[],num=c=>{const m=String(c||'').replace(/\s/g,'').replace(',','.').match(/\d+(?:\.\d+)?/);return m?parseFloat(m[0]):0},TOT=/^(итого|итог|всего|сумма|total|за день)/i;
+ t.split(/\r?\n/).forEach(raw=>{const line=raw.trim();if(!line||/^[|:\-\s+]+$/.test(line))return;
+  if(line.includes('|')||line.includes('\t')){let c=line.split(line.includes('|')?'|':'\t').map(x=>x.replace(/[*`_]/g,'').trim());if(c[0]==='')c.shift();if(c.length&&c[c.length-1]==='')c.pop();if(c.length<2)return;
+   if(!c.slice(1).some(x=>/\d/.test(x))){if(c.some(x=>/ккал|kcal|кал/i.test(x))){map={};c.forEach((x,i)=>{if(/ккал|kcal|кал/i.test(x))map.k=i;else if(/бело?к|^б(?![а-яё])|prot/i.test(x))map.p=i;else if(/жир|^ж(?![а-яё])|fat/i.test(x))map.f=i;else if(/углев|^у(?![а-яё])|carb/i.test(x))map.c=i})}return}
+   const m=map||{k:1,p:2,f:3,c:4},n=c[0];if(TOT.test(n))return;let k=num(c[m.k]);const p=num(c[m.p]),f=num(c[m.f]),cc=num(c[m.c]);if(!k&&(p||f||cc))k=4*p+9*f+4*cc;if(!k)return;out.push({n,k,p,f,c:cc})}
+  else{const r=ptxt(line);if(r&&!TOT.test(r.n))out.push(r)}});return out}
+function pst(){const e=document.createElement('div');e.className='sheet';e.innerHTML='<div class="card" style="max-height:92vh;overflow:auto"><b>Вставить ответ Claude</b><textarea placeholder="Вставь таблицу: Продукт | Ккал | Б | Ж | У"></textarea><div class="pv"></div><div class="bt"></div></div>';document.body.appendChild(e);
+ const ta=e.querySelector('textarea'),pv=e.querySelector('.pv'),bt=e.querySelector('.bt'),close=()=>e.remove();let rows=[];
+ const B=(t,c,f)=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.style.cssText='width:100%;margin-top:8px';b.onclick=f;bt.appendChild(b)};
+ function s1(){pv.innerHTML='';bt.innerHTML='';ta.style.display='';B('Разобрать','',go);B('Вставить из буфера','g',()=>{try{navigator.clipboard.readText().then(x=>{ta.value=x;go()}).catch(()=>toast('Не вышло, вставь вручную'))}catch(x){toast('Вставь вручную')}});B('Закрыть','g',close)}
+ function go(){rows=parseTxt(ta.value);if(!rows.length){pv.innerHTML='<p class="hint" style="color:var(--rd)">Не нашёл ни одной строки с калориями. Нужна таблица или строки вида «Название — 450 ккал, Б 30, Ж 10, У 50».</p>';return}
+  const sum=rows.reduce((a,x)=>({k:a.k+x.k,p:a.p+x.p,f:a.f+x.f,c:a.c+x.c}),{k:0,p:0,f:0,c:0});ta.style.display='none';bt.innerHTML='';
+  pv.innerHTML=rows.map(x=>`<div class="meal"><div>${(x.n||'Без названия').replace(/</g,'&lt;')}<span>Б ${r(x.p)} · Ж ${r(x.f)} · У ${r(x.c)}</span></div><b>${r(x.k)} ккал</b></div>`).join('')+`<div class="row" style="margin-top:10px"><span>Итого</span><b>${r(sum.k)} ккал · Б ${r(sum.p)} · Ж ${r(sum.f)} · У ${r(sum.c)}</b></div><input class="nm" placeholder="Название для записи одной строкой (по желанию)" style="margin-top:8px">`;
+  B('Добавить строками ('+rows.length+')','',()=>{rows.forEach(x=>put(cur,x));save();close();render();toast('Добавлено: '+rows.length)});
+  B('Одной записью','g',()=>{put(cur,{n:pv.querySelector('.nm').value.trim(),k:sum.k,p:sum.p,f:sum.f,c:sum.c});save();close();render();toast('Добавлено')});B('Назад','g',s1)}
+ s1()}
+function ed(i){const m=S.d[cur].m[i],e=document.createElement('div');e.className='sheet';
+ e.innerHTML='<div class="card"><b>Изменить приём пищи</b><input class="en" placeholder="Название" style="margin-top:8px"><div class="f"><div><label>Ккал</label><input class="ek" inputmode="decimal"></div><div><label>Белок</label><input class="ep" inputmode="decimal"></div><div><label>Жиры</label><input class="ef" inputmode="decimal"></div><div><label>Углев.</label><input class="ec" inputmode="decimal"></div></div><button class="sv" style="width:100%">Сохранить</button><button class="g cn" style="width:100%;margin-top:8px">Отмена</button></div>';
+ document.body.appendChild(e);const q=c=>e.querySelector('.'+c);q('en').value=m.n||'';['k','p','f','c'].forEach(x=>q('e'+x).value=Math.round(m[x]*10)/10);
+ q('cn').onclick=()=>e.remove();q('sv').onclick=()=>{let k=v(q('ek').value);const p=v(q('ep').value),f=v(q('ef').value),c=v(q('ec').value);if(!k)k=4*p+9*f+4*c;if(!k){toast('Укажи калории или БЖУ');return}
+  m.n=q('en').value.trim();m.k=k;m.p=p;m.f=f;m.c=c;save();e.remove();render();toast('Сохранено')}}
+function bkb(){const t=iso(new Date());if(!Object.keys(S.d).some(k=>T(k).n)||S.snz===t)return'';const lb=S.lastBackup,dd=lb?Math.round((pd(t)-pd(lb))/864e5):null;if(lb&&dd<7)return'';
+ return `<div class="card" style="border-color:var(--ac)"><b>Пора сделать копию</b><div class="hint" style="margin:4px 0 10px">${lb?'Последняя копия была '+dd+' дн. назад.':'Копия ещё ни разу не делалась.'} Данные хранятся только в этом телефоне.</div><div style="display:flex;gap:8px"><button style="flex:1" onclick="bk()">Сделать копию</button><button class="g" onclick="snz()">Позже</button></div></div>`}
+function snz(){S.snz=iso(new Date());save();render()}
+function bk(){S.lastBackup=iso(new Date());save();copy(JSON.stringify(S),'Копия скопирована. Сохрани её в Заметки.');render()}
 function add(){const g=i=>v(document.getElementById(i).value);let k=g('k'),p=g('p'),f=g('f'),c=g('c');if(!k)k=4*p+9*f+4*c;if(!k)return;
  const D=S.d[cur]=S.d[cur]||{m:[]};D.m.push({n:document.getElementById('n').value.trim(),k,p,f,c});save();render()}
 function del(i){S.d[cur].m.splice(i,1);save();render()}
@@ -122,21 +152,24 @@ function chart(ks,vals,goal,over,cls){const L=vals.filter(x=>x>0),av=L.length?L.
  const lab=k=>wk?DN[wd(pd(k))]+'<br>'+(+k.slice(8)):(+k.slice(8));
  return `<div class="ch ${wk?'w':''} ${cls||''}">${ks.map((k,i)=>`<div class="b" onclick="pick('${k}')"><i class="${vals[i]?(over&&vals[i]>goal?'o':''):'e'}" style="height:${vals[i]?vals[i]/mx*100:2}%"></i><s>${lab(k)}</s></div>`).join('')}<div class="b"><i class="a" style="height:${av?av/mx*100:2}%"></i><s>Ср.</s></div>${goal?`<div class="ln" style="bottom:${goal/mx*100}%"></div>`:''}</div>`}
 const f1=x=>Math.round(x*10)/10;
+function wma(k){let a=0,n=0;for(let j=0;j<7;j++){const x=S.d[shift(k,-j)];if(x&&x.w){a+=x.w;n++}}return n?a/n:null}
 function wchart(ks,ts,start){const pts=ks.map((k,i)=>({i,w:ts[i].w,k})).filter(q=>q.w);
  if(!pts.length)return '<p class="hint" style="text-align:center;padding:36px 0">Нет взвешиваний за этот период</p>';
- const all=pts.map(q=>q.w).concat(start?[start]:[]);let lo=Math.min(...all),hi=Math.max(...all);const sp=Math.max(hi-lo,2),st=sp<=4?1:sp<=10?2:sp<=25?5:10;
+ const ma=ks.map(k=>wma(k)),mp=ks.map((k,i)=>({i,w:ma[i]})).filter(q=>q.w!==null);
+ const all=pts.map(q=>q.w).concat(mp.map(q=>q.w),start?[start]:[]);let lo=Math.min(...all),hi=Math.max(...all);const sp=Math.max(hi-lo,2),st=sp<=4?1:sp<=10?2:sp<=25?5:10;
  lo=Math.floor((lo-st*0.5)/st)*st;hi=Math.ceil((hi+st*0.5)/st)*st;if(hi<=lo)hi=lo+st;
  const X0=34,X1=292,Y0=8,Y1=128,n=ks.length,xs=i=>n>1?X0+10+(X1-X0-20)*i/(n-1):(X0+X1)/2,ys=w=>Y1-(w-lo)/(hi-lo)*(Y1-Y0),wk=ST.per==='week';
  let o='';for(let v=lo;v<=hi;v+=st)o+=`<line x1="${X0}" x2="${X1}" y1="${ys(v)}" y2="${ys(v)}"/><text x="${X0-6}" y="${ys(v)+3.5}" text-anchor="end">${v}</text>`;
  if(start&&start>=lo&&start<=hi)o+=`<line class="sl" x1="${X0}" x2="${X1}" y1="${ys(start)}" y2="${ys(start)}"/>`;
- if(pts.length>1)o+=`<polyline fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(q=>xs(q.i)+','+ys(q.w)).join(' ')}"/>`;
+ if(pts.length>1)o+=`<polyline fill="none" stroke="var(--ac)" stroke-width="2" stroke-opacity=".55" stroke-linejoin="round" points="${pts.map(q=>xs(q.i)+','+ys(q.w)).join(' ')}"/>`;
+ if(mp.length>1)o+=`<polyline fill="none" stroke="var(--am)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${mp.map(q=>xs(q.i)+','+ys(q.w)).join(' ')}"/>`;
  o+=pts.map(q=>`<circle cx="${xs(q.i)}" cy="${ys(q.w)}" r="5" fill="var(--card)" stroke="var(--ac)" stroke-width="3" onclick="pick('${q.k}')"/>`).join('');
  o+=ks.map((k,i)=>(wk||i%5==0)?`<text x="${xs(i)}" y="146" text-anchor="middle">${wk?DN[wd(pd(k))]:+k.slice(8)}</text>`:'').join('');
  return `<svg class="wc" viewBox="0 0 300 152">${o}</svg>`}
 function wcard(ks,ts){const g=S.g,end=ks[ks.length-1],all=Object.keys(S.d).filter(k=>S.d[k].w&&k<=end).sort(),curK=all[all.length-1],cw=curK?S.d[curK].w:null,start=g.w,ch=cw!==null&&start?cw-start:null,
- arrow=ch===null?'':ch<-0.049?'↘':ch>0.049?'↗':'→',list=ks.filter((k,i)=>ts[i].w);
+ av=curK?wma(curK):null,arrow=ch===null?'':ch<-0.049?'↘':ch>0.049?'↗':'→',list=ks.filter((k,i)=>ts[i].w);
  const prev=k=>{const a=Object.keys(S.d).filter(x=>S.d[x].w&&x<k).sort();return a.length?S.d[a[a.length-1]].w:start};
- return `<div class="card"><b style="font-size:18px">Вес</b><div class="wg"><div><small>Старт</small><b>${start?f1(start)+' кг':'–'}</b><small>Сейчас${curK?' ('+curK.slice(8)+'.'+curK.slice(5,7)+')':''}</small><b>${cw!==null?f1(cw)+' кг':'–'}</b><small>Изменение</small><b>${ch!==null?arrow+' '+(ch>0?'+':'')+f1(ch)+' кг':'–'}</b></div><div>${wchart(ks,ts,start)}</div></div><div class="hint">Пунктир — стартовый вес. Вес вводится на вкладке «Сегодня».</div></div>
+ return `<div class="card"><b style="font-size:18px">Вес</b><div class="wg"><div><small>Старт</small><b>${start?f1(start)+' кг':'–'}</b><small>Сейчас${curK?' ('+curK.slice(8)+'.'+curK.slice(5,7)+')':''}</small><b>${cw!==null?f1(cw)+' кг':'–'}</b><small>Среднее за 7 дн.</small><b style="color:var(--am)">${av!==null?f1(av)+' кг':'–'}</b><small>Изменение</small><b>${ch!==null?arrow+' '+(ch>0?'+':'')+f1(ch)+' кг':'–'}</b></div><div>${wchart(ks,ts,start)}</div></div><div class="hint">Пунктир — стартовый вес, жёлтая линия — среднее за 7 дней (показывает тренд без скачков от воды). Вес вводится на вкладке «Сегодня».</div></div>
  <div class="card"><b>Взвешивания за период</b>${list.map(k=>{const w=S.d[k].w,d=w-prev(k);return `<div class="meal" onclick="pick('${k}')"><div>${k.slice(8)}.${k.slice(5,7)}</div><div><b>${f1(w)} кг</b> <span style="display:inline;margin-left:8px">${d>0?'+':''}${f1(d)}</span></div></div>`}).join('')||'<p class="hint">Пока нет записей</p>'}</div>`}
 function stat(){const ks=days(),ts=ks.map(T),g=S.g,G=gl(),wk=ST.per==='week',d0=pd(ks[0]),d1=pd(ks[ks.length-1]),L=ts.filter(t=>t.n>0),
  rng=wk?`${p2(d0.getDate())}.${p2(d0.getMonth()+1)} – ${p2(d1.getDate())}.${p2(d1.getMonth()+1)}`:MN[d0.getMonth()]+' '+d0.getFullYear();
@@ -153,8 +186,8 @@ function sett(){const g=S.g,f=(l,k)=>`<div><label class="hint">${l}</label><inpu
  return `<h1>Настройки</h1><div class="card" style="display:grid;gap:10px">${f('Максимум калорий в день, ккал','k')}${f('Цель по белку, г','p')}${f('Цель по жирам, г (пусто = авто)','f')}${f('Цель по углеводам, г (пусто = авто)','c')}${f('Стартовый вес, кг','w')}</div>
  ${hc()}
  <div class="card"><b>Экспорт в Excel</b><p class="hint">Файл со всеми днями: дата, ккал, белок, жиры, углеводы, вес. Откроется меню «Поделиться».</p><button style="width:100%" onclick="csv()">Экспорт в CSV</button></div>
- <div class="card"><b>Резервная копия</b><p class="hint">Данные хранятся только в этом браузере на телефоне. Сделай копию, чтобы не потерять.</p>
- <button class="g" style="width:100%;margin-bottom:8px" onclick="copy(JSON.stringify(S),'Копия скопирована. Сохрани её в Заметки.')">Скопировать копию</button>
+ <div class="card"><b>Резервная копия</b> <span class="hint" style="float:right">${S.lastBackup?'последняя: '+S.lastBackup.slice(8)+'.'+S.lastBackup.slice(5,7):'ещё не делалась'}</span><p class="hint">Данные хранятся только в этом браузере на телефоне. Сделай копию, чтобы не потерять.</p>
+ <button class="g" style="width:100%;margin-bottom:8px" onclick="bk()">Скопировать копию</button>
  <button class="g" style="width:100%" onclick="rest()">Восстановить из копии</button></div>`}
 function rest(){sheet('Вставь копию сюда','','Восстановить',(s,e)=>{try{const o=JSON.parse(s);if(o.g&&o.d){S=o;save();e.remove();render();toast('Данные восстановлены')}else toast('Не похоже на копию')}catch(x){toast('Не удалось прочитать')}})}
 function render(){document.getElementById('app').innerHTML=bn()+({day,stat,sett})[tab]();
