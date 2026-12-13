@@ -49,7 +49,8 @@ const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],MN=['Январь','
 let S=null;try{S=JSON.parse(localStorage.getItem('kc')||'null')}catch(e){}
 S=S||{g:{k:2700,p:160,w:80},d:{}};
 let OK=null,LS=null;try{localStorage.setItem('kc_t','1');OK=localStorage.getItem('kc_t')==='1'}catch(e){OK=false}
-const save=()=>{try{const j=JSON.stringify(S);localStorage.setItem('kc',j);OK=localStorage.getItem('kc')===j;if(OK)LS=new Date()}catch(e){OK=false}};
+const sv=()=>{try{const j=JSON.stringify(S);localStorage.setItem('kc',j);OK=localStorage.getItem('kc')===j;if(OK)LS=new Date()}catch(e){OK=false}};
+const save=()=>{sv();try{trk()}catch(e){}qs()};
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const pd=s=>{const a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])};
 const r=x=>Math.round(x),v=s=>{const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?0:n};
@@ -61,6 +62,55 @@ let cur=iso(new Date()),tab='day';
 let TODAY=iso(new Date());
 function chkDay(){const n=iso(new Date());if(n!==TODAY){TODAY=n;cur=n;tab='day';render()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkDay()});window.addEventListener('pageshow',chkDay);window.addEventListener('focus',chkDay);
+/* ===== синхронизация с сервером (Supabase) ===== */
+const SB='https://dnwddgyjvabqxslopgdn.supabase.co',SK='sb_publishable_D3Vw9klrcwP0Rqr3chpRqQ_5Bq5taXA',DEFG=JSON.stringify({k:2700,p:160,w:80});
+let AU=null;try{AU=JSON.parse(localStorage.getItem('kc_auth')||'null')}catch(e){}
+let SY=null;try{SY=JSON.parse(localStorage.getItem('kc_sync')||'null')}catch(e){}
+const SYS={st:'',t:null,busy:false,at:null,last:''};
+const hs=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))|0;return h};
+const hm=d=>p2(d.getHours())+':'+p2(d.getMinutes());
+function kvs(){const o={g:S.g,fav:S.fav||[]};for(const k in S.d)o['d:'+k]=S.d[k];return o}
+function kval(k){const v=k==='g'?S.g:k==='fav'?(S.fav||[]):S.d[k.slice(2)];return v===undefined?{_del:1}:v}
+const psy=()=>{try{localStorage.setItem('kc_sync',JSON.stringify(SY))}catch(e){}};
+function ini(){SY={h:{},u:{},q:{},x:{}};const o=kvs();for(const k in o){const j=JSON.stringify(o[k]);SY.h[k]=hs(j);const real=k==='g'?j!==DEFG:k==='fav'?o[k].length>0:!!((o[k].m&&o[k].m.length)||o[k].w);if(real){SY.u[k]=1;SY.q[k]=1}}psy()}
+if(!SY||!SY.h)ini();
+function trk(){const o=kvs(),now=Date.now();for(const k in o){const h=hs(JSON.stringify(o[k]));if(SY.h[k]!==h){SY.h[k]=h;SY.u[k]=now;SY.q[k]=1;delete SY.x[k]}}for(const k in SY.h){if(!(k in o)){delete SY.h[k];SY.u[k]=now;SY.q[k]=1;SY.x[k]=1}}psy()}
+function qs(){if(AU){clearTimeout(SYS.t);SYS.t=setTimeout(()=>sync(),1500)}}
+function rr(){const a=document.activeElement;if(document.querySelector('.sheet')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))return;render()}
+async function api(p,o){o=o||{};const h={apikey:SK,'Content-Type':'application/json'};if(o.tok)h.Authorization='Bearer '+o.tok;if(o.h)Object.assign(h,o.h);
+ try{const r=await fetch(SB+p,{method:o.m||'GET',headers:h,body:o.b?JSON.stringify(o.b):undefined});let j=null;try{j=await r.json()}catch(e){}return{ok:r.ok,s:r.status,j}}catch(e){return{ok:false,s:0,j:{msg:'Нет сети'}}}}
+const em=x=>{const m=String((x.j&&(x.j.msg||x.j.error_description||x.j.message||x.j.error))||'Ошибка '+x.s);return /invalid login/i.test(m)?'Неверная почта или пароль':/already registered/i.test(m)?'Такая почта уже есть — нажми «Войти»':/signups? (not allowed|disabled)|signup.*disabled/i.test(m)?'Регистрация закрыта':/not confirmed/i.test(m)?'Сначала подтверди почту по ссылке из письма':m};
+function setAU(j,e){AU={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,em:e};try{localStorage.setItem('kc_auth',JSON.stringify(AU))}catch(x){}}
+async function tok(){if(!AU)return null;if(AU.exp-Date.now()>60000)return AU.at;
+ const x=await api('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:AU.rt}});if(x.ok&&x.j&&x.j.access_token){setAU(x.j,AU.em);return AU.at}
+ if(x.s>=400&&x.s<500){AU=null;try{localStorage.removeItem('kc_auth')}catch(e){}SYS.st='Сессия истекла, войди снова'}else SYS.st='Нет сети';return null}
+function apply(x){const k=x.key,v0=x.val,del=!v0||v0._del;
+ if(k==='g'){if(!del)S.g=v0}else if(k==='fav'){if(Array.isArray(v0))S.fav=v0}else if(k.slice(0,2)==='d:'){const d=k.slice(2);if(del)delete S.d[d];else S.d[d]=v0}
+ SY.u[k]=x.u;delete SY.q[k];delete SY.x[k];
+ if(k.slice(0,2)==='d:'&&del)delete SY.h[k];else SY.h[k]=hs(JSON.stringify(kvs()[k]))}
+async function sync(){if(!AU||SYS.busy)return;if(navigator.onLine===false){SYS.st='Нет сети';return}
+ SYS.busy=true;SYS.st='Синхронизация…';
+ try{const t=await tok();if(!t)return;
+  let rows=[],off=0;for(;;){const g=await api('/rest/v1/kv?select=key,val,u&order=key&limit=1000&offset='+off,{tok:t});if(!g.ok)throw new Error(em(g));rows=rows.concat(g.j);if(g.j.length<1000)break;off+=1000}
+  let ch=false;for(const x of rows){if(x.u>(SY.u[x.key]||0)){apply(x);ch=true}}
+  const ks=Object.keys(SY.q),sent={};
+  if(ks.length){const body=ks.map(k=>{sent[k]=SY.u[k];return{key:k,val:SY.x[k]?{_del:1}:kval(k),u:SY.u[k]}});
+   for(let i=0;i<body.length;i+=200){const p=await api('/rest/v1/kv?on_conflict=user_id,key',{m:'POST',tok:t,h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:body.slice(i,i+200)});if(!p.ok)throw new Error(em(p))}
+   ks.forEach(k=>{if(SY.u[k]===sent[k]){delete SY.q[k];delete SY.x[k]}})}
+  psy();if(ch){sv();rr()}SYS.at=new Date();SYS.st='ok'}
+ catch(e){SYS.st='Ошибка: '+e.message}
+ finally{SYS.busy=false;if(tab==='sett'&&SYS.st!==SYS.last){SYS.last=SYS.st;rr()}}}
+async function lg(up){const e=(document.getElementById('le').value||'').trim(),p=document.getElementById('lp').value||'';if(!e||p.length<6){toast('Введи почту и пароль от 6 символов');return}
+ toast(up?'Создаю аккаунт…':'Вхожу…');const x=up?await api('/auth/v1/signup',{m:'POST',b:{email:e,password:p}}):await api('/auth/v1/token?grant_type=password',{m:'POST',b:{email:e,password:p}});
+ if(!x.ok){toast(em(x));return}
+ if(!x.j||!x.j.access_token){toast('Подтверди почту по ссылке из письма, потом нажми «Войти»');return}
+ setAU(x.j,e);SYS.last='';await sync();toast(SYS.st==='ok'?'Вход выполнен, данные синхронизированы':SYS.st);render()}
+function lo(){AU=null;try{localStorage.removeItem('kc_auth');localStorage.removeItem('kc_sync')}catch(e){}ini();SYS.st='';toast('Вышел. Данные остались на этом устройстве');render()}
+function syc(){const esc=x=>String(x).replace(/</g,'&lt;'),q=Object.keys(SY.q).length;
+ if(!AU)return `<div class="card"><b>Синхронизация</b><p class="hint">Войди, чтобы данные хранились на сервере и были на всех устройствах.</p><input id="le" type="email" autocomplete="email" autocapitalize="none" placeholder="Почта" style="margin-bottom:8px"><input id="lp" type="password" autocomplete="current-password" placeholder="Пароль (от 6 символов)"><div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="lg(false)">Войти</button><button class="g" style="flex:1" onclick="lg(true)">Создать аккаунт</button></div>${SYS.st&&SYS.st!=='ok'?`<p class="hint red">${esc(SYS.st)}</p>`:''}</div>`;
+ const st=SYS.st==='ok'?'синхронизировано '+(SYS.at?hm(SYS.at):''):(SYS.st||'ещё не синхронизировалось'),bad=SYS.st&&SYS.st!=='ok'&&SYS.st!=='Синхронизация…';
+ return `<div class="card"><b>Синхронизация</b><div class="row"><span>Аккаунт</span><b>${esc(AU.em||'')}</b></div><div class="row"><span>Статус</span><b class="${bad?'red':''}">${esc(st)}</b></div><div class="row"><span>Ждёт отправки</span><b>${q}</b></div><button style="width:100%;margin-top:10px" onclick="SYS.last='';sync().then(()=>{toast(SYS.st==='ok'?'Синхронизировано':SYS.st);render()})">Синхронизировать сейчас</button><button class="g" style="width:100%;margin-top:8px" onclick="lo()">Выйти</button></div>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});window.addEventListener('online',()=>sync());setInterval(()=>{if(!document.hidden)sync()},60000);
 function T(k){const D=S.d[k]||{m:[]},a={k:0,p:0,f:0,c:0};(D.m||[]).forEach(m=>{a.k+=m.k;a.p+=m.p;a.f+=m.f;a.c+=m.c});a.n=(D.m||[]).length;a.w=D.w||null;return a}
 const avg=(a,f)=>{const x=a.map(f).filter(n=>n>0);return x.length?x.reduce((s,n)=>s+n,0)/x.length:0};
 function shift(k,n){const d=pd(k);d.setDate(d.getDate()+n);return iso(d)}
@@ -131,7 +181,7 @@ function ed(i){const m=S.d[cur].m[i],e=document.createElement('div');e.className
  q('cn').onclick=()=>e.remove();q('sv').onclick=()=>{let k=v(q('ek').value);const p=v(q('ep').value),f=v(q('ef').value),c=v(q('ec').value);if(!k)k=4*p+9*f+4*c;if(!k){toast('Укажи калории или БЖУ');return}
   m.n=q('en').value.trim();m.s=q('es').value===''?undefined:+q('es').value;m.k=k;m.p=p;m.f=f;m.c=c;save();e.remove();render();toast('Сохранено')}}
 function bkb(){const t=iso(new Date());if(!Object.keys(S.d).some(k=>T(k).n)||S.snz===t)return'';const lb=S.lastBackup,dd=lb?Math.round((pd(t)-pd(lb))/864e5):null;if(lb&&dd<7)return'';
- return `<div class="card" style="border-color:var(--ac)"><b>Пора сделать копию</b><div class="hint" style="margin:4px 0 10px">${lb?'Последняя копия была '+dd+' дн. назад.':'Копия ещё ни разу не делалась.'} Данные хранятся только в этом телефоне.</div><div style="display:flex;gap:8px"><button style="flex:1" onclick="bk()">Сделать копию</button><button class="g" onclick="snz()">Позже</button></div></div>`}
+ return `<div class="card" style="border-color:var(--ac)"><b>Пора сделать копию</b><div class="hint" style="margin:4px 0 10px">${lb?'Последняя копия была '+dd+' дн. назад.':'Копия ещё ни разу не делалась.'} ${AU?'На сервере автобэкапов нет.':'Данные хранятся только в этом телефоне.'}</div><div style="display:flex;gap:8px"><button style="flex:1" onclick="bk()">Сделать копию</button><button class="g" onclick="snz()">Позже</button></div></div>`}
 function snz(){S.snz=iso(new Date());save();render()}
 function bk(){S.lastBackup=iso(new Date());save();copy(JSON.stringify(S),'Копия скопирована. Сохрани её в Заметки.');render()}
 const SN=['Завтрак','Обед','Ужин','Перекус'];let SEC=null;
@@ -204,6 +254,7 @@ function stat(){const ks=days(),ts=ks.map(T),g=S.g,G=gl(),wk=ST.per==='week',d0=
  return h}
 function sett(){const g=S.g,f=(l,k)=>`<div><label class="hint">${l}</label><input inputmode="decimal" value="${g[k]||''}" onchange="S.g.${k}=v(this.value);save()"></div>`;
  return `<h1>Настройки</h1><div class="card" style="display:grid;gap:10px">${f('Максимум калорий в день, ккал','k')}${f('Цель по белку, г','p')}${f('Цель по жирам, г (пусто = авто)','f')}${f('Цель по углеводам, г (пусто = авто)','c')}${f('Стартовый вес, кг','w')}${f('Целевой вес, кг (пусто = без цели)','wg')}</div>
+ ${syc()}
  ${hc()}
  <div class="card"><b>Экспорт в Excel</b><p class="hint">Файл со всеми днями: дата, ккал, белок, жиры, углеводы, вес. Откроется меню «Поделиться».</p><button style="width:100%" onclick="csv()">Экспорт в CSV</button></div>
  <div class="card"><b>Резервная копия</b> <span class="hint" style="float:right">${S.lastBackup?'последняя: '+S.lastBackup.slice(8)+'.'+S.lastBackup.slice(5,7):'ещё не делалась'}</span><p class="hint">Данные хранятся только в этом браузере на телефоне. Сделай копию, чтобы не потерять.</p>
@@ -213,4 +264,5 @@ function rest(){sheet('Вставь копию сюда','','Восстанов�
 function render(){document.getElementById('app').innerHTML=bn()+({day,stat,sett})[tab]();
  document.getElementById('tabs').innerHTML=[['day','🍽','Сегодня'],['stat','📊','Статистика'],['sett','⚙️','Настройки']].map(a=>`<button class="${tab===a[0]?'on':''}" onclick="tab='${a[0]}';render()"><span>${a[1]}</span>${a[2]}</button>`).join('')}
 render();
+if(AU)sync();
 </script></body></html>
